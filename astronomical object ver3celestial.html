@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>3D 天球模擬器 - 相容版</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; }
+        #ui { 
+            position: absolute; top: 10px; left: 10px; color: white; 
+            font-family: sans-serif; background: rgba(0,0,0,0.7); 
+            padding: 15px; border-radius: 8px; z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <h2>天球模擬器 (Celestial Sphere)</h2>
+        <p>若畫面漆黑，請確保已連網</p>
+        <p>操作：滑鼠旋轉 / 滾輪縮放</p>
+    </div>
+
+    <!-- 改用傳統腳本載入，增加瀏覽器相容性 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // 確認 Three.js 是否載入成功
+        window.onload = function() {
+            if (typeof THREE === 'undefined') {
+                alert("無法載入 3D 引擎，請檢查網路連線！");
+                return;
+            }
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // 1. 地球
+            const earth = new THREE.Mesh(
+                new THREE.SphereGeometry(12, 32, 32),
+                new THREE.MeshNormalMaterial()
+            );
+            scene.add(earth);
+
+            // 2. 天球網格
+            const sphereLine = new THREE.LineSegments(
+                new THREE.WireframeGeometry(new THREE.SphereGeometry(150, 24, 24)),
+                new THREE.LineBasicMaterial({ color: 0x44aaff, transparent: true, opacity: 0.3 })
+            );
+            scene.add(sphereLine);
+
+            // 3. 赤道圈
+            const eq = new THREE.Mesh(
+                new THREE.TorusGeometry(150, 0.5, 16, 100),
+                new THREE.MeshBasicMaterial({ color: 0xff4444 })
+            );
+            eq.rotation.x = Math.PI / 2;
+            scene.add(eq);
+
+            // 4. 星星
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = [];
+            for(let i=0; i<2000; i++) {
+                starPos.push((Math.random()-0.5)*1000, (Math.random()-0.5)*1000, (Math.random()-0.5)*1000);
+            }
+            starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+            scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xffffff, size: 1})));
+
+            camera.position.set(200, 150, 250);
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                earth.rotation.y += 0.005;
+                sphereLine.rotation.y += 0.001;
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.onresize = function() {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            };
+        };
+    </script>
+</body>
+</html>
